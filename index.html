@@ -3,139 +3,273 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f3ee">
 <title>ふたりの家事ノート</title>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
 <style>
-body{margin:0;background:#f5f3ee;color:#514d46;font-family:sans-serif}
-header{text-align:center;background:#e8e2d8;padding:22px}
-main{max-width:600px;margin:auto;padding:16px}
-.card{background:white;border-radius:14px;padding:18px;margin:12px 0}
-input,textarea,select,button{box-sizing:border-box;width:100%;padding:13px;margin:6px 0;border:1px solid #ddd6cc;border-radius:9px;font-size:16px}
-button{background:#b5aa98;color:white;border:0;cursor:pointer}
-button.sub{background:#8c8274}
-button.danger{background:#b77d72}
-.task{background:#faf9f6;padding:13px;margin:9px 0;border-radius:10px}
-.small{font-size:13px;color:#888}
-h3{font-weight:500}
-label{display:block;margin-top:10px;font-size:14px}
-.weekdays{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.weekdays label{display:flex;align-items:center;gap:4px;margin:0}
-.weekdays input{width:auto;margin:0}
+:root {
+  --bg:#f5f3ee;
+  --card:#fffefa;
+  --text:#45443f;
+  --sub:#858178;
+  --line:#e6e1d8;
+  --accent:#8b927b;
+  --accent-dark:#68725a;
+  --danger:#b46c60;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+}
+header {
+  padding:22px 18px 14px;
+  text-align:center;
+}
+header h1 {
+  font-size:22px;
+  font-weight:500;
+  letter-spacing:2px;
+  margin:0 0 6px;
+}
+header p { color:var(--sub); font-size:12px; margin:0; }
+main { max-width:620px; margin:auto; padding:10px 16px 50px; }
+.card {
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:18px;
+  margin-bottom:14px;
+}
+h2 { font-size:17px; font-weight:500; margin:0 0 16px; }
+h3 { font-size:15px; font-weight:500; margin:0 0 10px; }
+label {
+  display:block;
+  font-size:13px;
+  color:var(--sub);
+  margin:12px 0 6px;
+}
+input,select,textarea {
+  width:100%;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#fff;
+  color:var(--text);
+  font-size:15px;
+  font-family:inherit;
+}
+textarea { min-height:75px; resize:vertical; }
+button {
+  border:0;
+  border-radius:9px;
+  padding:12px 16px;
+  background:var(--accent);
+  color:white;
+  font-size:14px;
+  cursor:pointer;
+}
+button:active { opacity:.75; }
+button.secondary {
+  background:#eeeae2;
+  color:var(--text);
+}
+button.danger { background:#b8796d; }
+button.small { padding:8px 11px; font-size:12px; }
+button.full { width:100%; margin-top:14px; }
+.row { display:flex; gap:8px; align-items:center; }
+.row > * { flex:1; min-width:0; }
+.topbar {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:14px;
+}
+.role-title { font-size:16px; }
+.task {
+  border:1px solid var(--line);
+  border-radius:11px;
+  padding:14px;
+  margin:10px 0;
+  background:#fff;
+}
+.task-title { font-size:15px; font-weight:600; margin-bottom:7px; }
+.task-meta { font-size:12px; color:var(--sub); line-height:1.8; }
+.task-detail {
+  white-space:pre-wrap;
+  font-size:13px;
+  line-height:1.7;
+  margin-top:8px;
+}
+.task-actions { display:flex; gap:8px; margin-top:12px; }
+.task-actions button { flex:1; }
+.badge {
+  display:inline-block;
+  background:#eeeee6;
+  color:#68725a;
+  border-radius:20px;
+  padding:4px 9px;
+  font-size:11px;
+  margin-bottom:7px;
+}
+.empty { color:var(--sub); font-size:13px; text-align:center; padding:22px 5px; }
+.hidden { display:none !important; }
+.role-choice {
+  display:block;
+  width:100%;
+  padding:22px;
+  margin:12px 0;
+  font-size:18px;
+  background:#fffefa;
+  color:var(--text);
+  border:1px solid var(--line);
+  text-align:center;
+}
+.role-choice span { display:block; font-size:12px; color:var(--sub); margin-top:6px; }
+.notice { font-size:12px; color:var(--sub); line-height:1.7; }
+hr { border:0; border-top:1px solid var(--line); margin:18px 0; }
+footer { text-align:center; color:var(--sub); font-size:11px; padding:20px; }
 </style>
 </head>
-<body>
 
+<body>
 <header>
-<h2>ふたりの家事ノート</h2>
-<p>ふたりでつくる、暮らしのノート</p>
+  <h1>ふたりの家事ノート</h1>
+  <p>ふたりで分け合う、毎日の家事</p>
 </header>
 
 <main>
 
-<div class="card">
-<h3>家事を依頼する</h3>
+<!-- 利用者選択 -->
+<section id="roleSelect" class="card">
+  <h2 style="text-align:center">どちらの画面を開きますか？</h2>
+  <button class="role-choice" onclick="chooseRole('かよこ')">
+    かよこ
+    <span>家事を依頼する・テンプレートを管理する</span>
+  </button>
+  <button class="role-choice" onclick="chooseRole('ひろみつ')">
+    ひろみつ
+    <span>担当する家事を確認する・完了する</span>
+  </button>
+</section>
 
-<label>テンプレートを選択</label>
-<select id="templateSelect">
-<option value="">テンプレートを選んでください</option>
-</select>
-<p class="small">選ぶと登録済みのルールが入力されます。依頼ごとに変更できます。</p>
+<!-- かよこ画面 -->
+<section id="kayoScreen" class="hidden">
+  <div class="topbar">
+    <div class="role-title">かよこの家事ノート</div>
+    <button class="secondary small" onclick="switchRole()">画面を切り替える</button>
+  </div>
 
-<label>家事の種類</label>
-<select id="taskName">
-<option value="">家事を選んでください</option>
-</select>
+  <section class="card">
+    <h2>家事を依頼する</h2>
 
-<input id="newTaskName" placeholder="新しい家事を追加する">
-<button class="sub" onclick="addTaskType()">家事の種類を追加</button>
+    <label>家事の種類</label>
+    <select id="taskType"></select>
 
-<label>期限の日付</label>
-<input id="date" type="date">
+    <label>期限の日付</label>
+    <input type="date" id="taskDate">
 
-<label>期限の時刻</label>
-<input id="time" type="time">
+    <label>期限の時刻</label>
+    <input type="time" id="taskTime" value="20:00">
 
-<label>頻度</label>
-<select id="frequency">
-<option value="単発">単発</option>
-<option value="毎日">毎日</option>
-<option value="毎週">毎週</option>
-<option value="毎月">毎月</option>
-</select>
+    <label>作業手順</label>
+    <textarea id="taskSteps" placeholder="例：洗剤を使って浴槽を洗う"></textarea>
 
-<label>曜日（毎週の場合）</label>
-<div class="weekdays" id="taskWeekdays">
-<label><input type="checkbox" value="月">月</label>
-<label><input type="checkbox" value="火">火</label>
-<label><input type="checkbox" value="水">水</label>
-<label><input type="checkbox" value="木">木</label>
-<label><input type="checkbox" value="金">金</label>
-<label><input type="checkbox" value="土">土</label>
-<label><input type="checkbox" value="日">日</label>
-</div>
+    <label>注意事項・メモ</label>
+    <textarea id="taskMemo" placeholder="伝えておきたいこと"></textarea>
 
-<label>作業手順</label>
-<textarea id="memo" placeholder="具体的な作業手順"></textarea>
+    <button class="full" onclick="addTask()">ひろみつに依頼する</button>
+  </section>
 
-<label>注意事項</label>
-<textarea id="caution" placeholder="注意してほしいこと"></textarea>
+  <section class="card">
+    <h2>家事の種類を追加</h2>
+    <div class="row">
+      <input id="newType" placeholder="新しい家事の名前">
+      <button onclick="addType()">追加</button>
+    </div>
+    <div id="typeList"></div>
+  </section>
 
-<button onclick="addTask()">この内容で依頼する</button>
-<p class="small">担当：ひろみつ</p>
-</div>
+  <section class="card">
+    <h2>家事テンプレート</h2>
+    <p class="notice">よく依頼する家事を登録できます。登録した内容は依頼時に呼び出せます。</p>
 
-<div class="card">
-<h3>家事テンプレートの登録・編集</h3>
+    <label>テンプレート名</label>
+    <input id="templateName" placeholder="例：毎週のお風呂掃除">
 
-<label>家事の種類</label>
-<select id="templateName">
-<option value="">家事を選んでください</option>
-</select>
+    <label>家事の種類</label>
+    <select id="templateType"></select>
 
-<label>頻度</label>
-<select id="templateFrequency">
-<option value="単発">単発</option>
-<option value="毎日">毎日</option>
-<option value="毎週">毎週</option>
-<option value="毎月">毎月</option>
-</select>
+    <label>繰り返し</label>
+    <select id="templateFrequency">
+      <option value="単発">単発</option>
+      <option value="毎日">毎日</option>
+      <option value="毎週">毎週</option>
+      <option value="毎月">毎月（毎月1日）</option>
+    </select>
 
-<label>曜日（毎週の場合）</label>
-<div class="weekdays" id="templateWeekdays">
-<label><input type="checkbox" value="月">月</label>
-<label><input type="checkbox" value="火">火</label>
-<label><input type="checkbox" value="水">水</label>
-<label><input type="checkbox" value="木">木</label>
-<label><input type="checkbox" value="金">金</label>
-<label><input type="checkbox" value="土">土</label>
-<label><input type="checkbox" value="日">日</label>
-</div>
+    <label>毎週の場合の曜日</label>
+    <select id="templateWeekday">
+      <option value="1">月曜日</option>
+      <option value="2">火曜日</option>
+      <option value="3">水曜日</option>
+      <option value="4">木曜日</option>
+      <option value="5">金曜日</option>
+      <option value="6">土曜日</option>
+      <option value="0">日曜日</option>
+    </select>
 
-<label>標準の期限時刻</label>
-<input id="templateTime" type="time">
+    <label>依頼する時刻</label>
+    <input type="time" id="templateTime" value="20:00">
 
-<label>作業手順</label>
-<textarea id="templateMemo" placeholder="例：浴槽・床・排水口を掃除する"></textarea>
+    <label>作業手順</label>
+    <textarea id="templateSteps"></textarea>
 
-<label>注意事項</label>
-<textarea id="templateCaution" placeholder="例：洗剤を使った後はよく流す"></textarea>
+    <label>注意事項・メモ</label>
+    <textarea id="templateMemo"></textarea>
 
-<button onclick="saveTemplate()">テンプレートを保存する</button>
-<button class="sub" onclick="clearTemplateForm()">入力をクリア</button>
-<button class="danger" onclick="deleteTemplate()">選択中のテンプレートを削除</button>
+    <button class="full" onclick="saveTemplate()">テンプレートを保存</button>
 
-<p class="small">テンプレートを編集して保存しても、すでに登録した依頼内容は変わりません。</p>
-</div>
+    <hr>
+    <h3>登録済みテンプレート</h3>
+    <div id="templateList"></div>
+  </section>
 
-<div class="card">
-<h3>家事カレンダー</h3>
-<input id="calendarDate" type="date">
-<div id="tasks">読み込み中...</div>
-</div>
+  <section class="card">
+    <h2>依頼中の家事</h2>
+    <div class="row">
+      <input type="date" id="kayoDate">
+      <button class="secondary small" onclick="showAllTasks()">すべて表示</button>
+    </div>
+    <div id="kayoTasks"></div>
+  </section>
+</section>
+
+<!-- ひろみつ画面 -->
+<section id="hiroScreen" class="hidden">
+  <div class="topbar">
+    <div class="role-title">ひろみつの家事ノート</div>
+    <button class="secondary small" onclick="switchRole()">画面を切り替える</button>
+  </div>
+
+  <section class="card">
+    <h2>担当する家事</h2>
+    <label>日付を選択</label>
+    <input type="date" id="hiroDate">
+    <div id="hiroTasks"></div>
+  </section>
+</section>
 
 </main>
+
+<footer>ふたりの家事ノート</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <script>
 const firebaseConfig = {
@@ -148,495 +282,323 @@ const firebaseConfig = {
 };
 
 firebase.initializeApp(firebaseConfig);
-
 const auth = firebase.auth();
 const db = firebase.firestore();
 
-const tasksRef = db.collection("tasks");
-const typesRef = db.collection("taskTypes");
-const templatesRef = db.collection("taskTemplates");
-
-const defaults = [
-"お風呂掃除",
-"トイレ掃除",
-"洗濯",
-"洗濯物をたたむ",
-"掃除機がけ",
-"食器洗い",
-"ゴミ出し",
-"買い物"
+const defaultTypes = [
+  "お風呂掃除",
+  "トイレ掃除",
+  "洗濯",
+  "洗濯物をたたむ",
+  "掃除機がけ",
+  "食器洗い",
+  "ゴミ出し",
+  "買い物"
 ];
 
-function today(){
+let currentRole = "";
+let taskTypes = [];
+let templates = [];
+let tasks = [];
+let taskUnsubscribe = null;
+let typeUnsubscribe = null;
+let templateUnsubscribe = null;
+let selectedTemplateId = null;
+
+function today() {
   const d = new Date();
-  const offset = d.getTimezoneOffset();
-  return new Date(d.getTime()-offset*60000).toISOString().slice(0,10);
+  return d.getFullYear() + "-" +
+    String(d.getMonth()+1).padStart(2,"0") + "-" +
+    String(d.getDate()).padStart(2,"0");
 }
 
-document.getElementById("date").value = today();
-document.getElementById("calendarDate").value = today();
-
-auth.signInAnonymously().then(async()=>{
-  await loadTypes();
-  await loadTemplates();
-  await generateRecurringTasks();
-  showTasks();
-
-  setInterval(generateRecurringTasks,15*60*1000);
-
-}).catch(error=>{
-  document.getElementById("tasks").textContent =
-  "接続エラー："+error.message;
-});
-
-async function loadTypes(){
-
-  for(const name of defaults){
-    await typesRef.doc(encodeURIComponent(name))
-      .set({name:name},{merge:true});
-  }
-
-  typesRef.onSnapshot(snapshot=>{
-
-    const names=snapshot.docs
-      .map(doc=>doc.data().name)
-      .filter(Boolean)
-      .sort((a,b)=>a.localeCompare(b,"ja"));
-
-    ["taskName","templateName"].forEach(id=>{
-
-      const select=document.getElementById(id);
-      const current=select.value;
-
-      select.innerHTML='<option value="">家事を選んでください</option>';
-
-      names.forEach(name=>{
-        const option=document.createElement("option");
-        option.value=name;
-        option.textContent=name;
-        select.appendChild(option);
-      });
-
-      if(names.includes(current)) select.value=current;
-    });
-
-  },error=>{
-    alert("家事一覧の読み込みエラー："+error.message);
-  });
+function chooseRole(role) {
+  currentRole = role;
+  localStorage.setItem("futariRole", role);
+  showRole();
 }
 
-async function addTaskType(){
-
-  const input=document.getElementById("newTaskName");
-  const name=input.value.trim();
-
-  if(!name){
-    alert("追加する家事の名前を入力してください");
-    return;
-  }
-
-  try{
-
-    await typesRef.doc(encodeURIComponent(name)).set({name:name});
-
-    input.value="";
-    document.getElementById("taskName").value=name;
-    document.getElementById("templateName").value=name;
-
-    alert("家事の種類を追加しました");
-
-  }catch(e){
-    alert("追加できませんでした："+e.message);
-  }
+function switchRole() {
+  localStorage.removeItem("futariRole");
+  currentRole = "";
+  stopListeners();
+  document.getElementById("roleSelect").classList.remove("hidden");
+  document.getElementById("kayoScreen").classList.add("hidden");
+  document.getElementById("hiroScreen").classList.add("hidden");
 }
 
-let templateCache = {};
+function showRole() {
+  document.getElementById("roleSelect").classList.add("hidden");
+  document.getElementById("kayoScreen").classList.toggle("hidden", currentRole !== "かよこ");
+  document.getElementById("hiroScreen").classList.toggle("hidden", currentRole !== "ひろみつ");
 
-async function loadTemplates(){
+  if (currentRole === "かよこ") {
+    document.getElementById("kayoDate").value = today();
+  } else {
+    document.getElementById("hiroDate").value = today();
+  }
 
-  templatesRef.onSnapshot(snapshot=>{
-
-    const select=document.getElementById("templateSelect");
-    const current=select.value;
-
-    select.innerHTML='<option value="">テンプレートを選んでください</option>';
-
-    templateCache={};
-
-    snapshot.docs.forEach(doc=>{
-
-      const data=doc.data();
-
-      if(!data.name)return;
-
-      templateCache[doc.id]=data;
-
-      const option=document.createElement("option");
-      option.value=doc.id;
-      option.textContent=data.name;
-
-      select.appendChild(option);
-    });
-
-    if(templateCache[current]) select.value=current;
-
-  },error=>{
-    alert("テンプレートの読み込みエラー："+error.message);
-  });
+  startListeners();
 }
 
-document.getElementById("templateSelect").addEventListener("change",()=>{
-
-  const id=document.getElementById("templateSelect").value;
-  const t=templateCache[id];
-
-  if(!t)return;
-
-  document.getElementById("taskName").value=t.name||"";
-  document.getElementById("frequency").value=t.frequency||"単発";
-  document.getElementById("time").value=t.time||"";
-  document.getElementById("memo").value=t.memo||"";
-  document.getElementById("caution").value=t.caution||"";
-
-  setChecks("taskWeekdays",t.weekdays||[]);
-});
-
-document.getElementById("templateName").addEventListener("change",()=>{
-
-  const name=document.getElementById("templateName").value;
-  const id=encodeURIComponent(name);
-  const t=templateCache[id];
-
-  if(!t){
-    clearTemplateFields();
-    return;
-  }
-
-  document.getElementById("templateFrequency").value=t.frequency||"単発";
-  document.getElementById("templateTime").value=t.time||"";
-  document.getElementById("templateMemo").value=t.memo||"";
-  document.getElementById("templateCaution").value=t.caution||"";
-
-  setChecks("templateWeekdays",t.weekdays||[]);
-});
-
-function getChecks(containerId){
-
-  return Array.from(
-    document.querySelectorAll("#"+containerId+" input:checked")
-  ).map(el=>el.value);
+function stopListeners() {
+  if (taskUnsubscribe) taskUnsubscribe();
+  if (typeUnsubscribe) typeUnsubscribe();
+  if (templateUnsubscribe) templateUnsubscribe();
+  taskUnsubscribe = typeUnsubscribe = templateUnsubscribe = null;
 }
 
-function setChecks(containerId,values){
-
-  document.querySelectorAll("#"+containerId+" input").forEach(el=>{
-    el.checked=values.includes(el.value);
-  });
-}
-
-function clearTemplateFields(){
-
-  document.getElementById("templateFrequency").value="単発";
-  document.getElementById("templateTime").value="";
-  document.getElementById("templateMemo").value="";
-  document.getElementById("templateCaution").value="";
-
-  setChecks("templateWeekdays",[]);
-}
-
-function clearTemplateForm(){
-
-  document.getElementById("templateName").value="";
-  clearTemplateFields();
-}
-
-async function saveTemplate(){
-
-  const name=document.getElementById("templateName").value;
-
-  if(!name){
-    alert("家事の種類を選んでください");
-    return;
-  }
-
-  const frequency=document.getElementById("templateFrequency").value;
-  const weekdays=getChecks("templateWeekdays");
-
-  if(frequency==="毎週" && weekdays.length===0){
-    alert("毎週の場合は曜日を選んでください");
-    return;
-  }
-
-  const data={
-    name:name,
-    frequency:frequency,
-    weekdays:weekdays,
-    time:document.getElementById("templateTime").value,
-    memo:document.getElementById("templateMemo").value.trim(),
-    caution:document.getElementById("templateCaution").value.trim(),
-    updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-  };
-
-  try{
-
-    await templatesRef.doc(encodeURIComponent(name)).set(data,{merge:true});
-
-    alert("テンプレートを保存しました");
-
-  }catch(e){
-    alert("保存できませんでした："+e.message);
-  }
-}
-
-async function deleteTemplate(){
-
-  const name=document.getElementById("templateName").value;
-
-  if(!name){
-    alert("削除するテンプレートを選んでください");
-    return;
-  }
-
-  if(!confirm(name+" のテンプレートを削除しますか？"))return;
-
-  try{
-
-    await templatesRef.doc(encodeURIComponent(name)).delete();
-
-    clearTemplateForm();
-
-    alert("テンプレートを削除しました");
-
-  }catch(e){
-    alert("削除できませんでした："+e.message);
-  }
-}
-
-async function addTask(){
-
-  const name=document.getElementById("taskName").value;
-  const date=document.getElementById("date").value;
-  const time=document.getElementById("time").value;
-  const frequency=document.getElementById("frequency").value;
-  const weekdays=getChecks("taskWeekdays");
-  const memo=document.getElementById("memo").value.trim();
-  const caution=document.getElementById("caution").value.trim();
-
-  if(!name){
-    alert("家事を選んでください");
-    return;
-  }
-
-  if(!date){
-    alert("期限の日付を設定してください");
-    return;
-  }
-
-  if(frequency==="毎週" && weekdays.length===0){
-    alert("毎週の場合は曜日を選んでください");
-    return;
-  }
-
-  try{
-
-    await tasksRef.add({
-      name:name,
-      date:date,
-      time:time,
-      frequency:frequency,
-      weekdays:weekdays,
-      memo:memo,
-      caution:caution,
-      done:false,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-
-    document.getElementById("taskName").value="";
-    document.getElementById("templateSelect").value="";
-    document.getElementById("time").value="";
-    document.getElementById("frequency").value="単発";
-    document.getElementById("memo").value="";
-    document.getElementById("caution").value="";
-
-    setChecks("taskWeekdays",[]);
-
-    alert("家事を依頼しました");
-
-  }catch(e){
-    alert("登録できませんでした："+e.message);
-  }
-}
-
-/* 定期家事の自動生成 */
-
-async function generateRecurringTasks(){
-
-  try{
-
-    const date=today();
-
-    const weekdayNames=["日","月","火","水","木","金","土"];
-
-    const weekday=weekdayNames[
-      new Date(date+"T12:00:00").getDay()
-    ];
-
-    const dayOfMonth=Number(date.slice(8,10));
-
-    const snapshot=await templatesRef.get();
-
-    for(const doc of snapshot.docs){
-
-      const t=doc.data();
-
-      let shouldCreate=false;
-
-      if(t.frequency==="毎日"){
-        shouldCreate=true;
-      }
-
-      if(
-        t.frequency==="毎週" &&
-        (t.weekdays||[]).includes(weekday)
-      ){
-        shouldCreate=true;
-      }
-
-      if(
-        t.frequency==="毎月" &&
-        dayOfMonth===1
-      ){
-        shouldCreate=true;
-      }
-
-      if(!shouldCreate)continue;
-
-      const taskId=
-        "repeat_"+encodeURIComponent(doc.id)+"_"+date;
-
-      const taskRef=tasksRef.doc(taskId);
-
-      await db.runTransaction(async(transaction)=>{
-
-        const existing=await transaction.get(taskRef);
-
-        if(!existing.exists){
-
-          transaction.set(taskRef,{
-
-            name:t.name,
-            date:date,
-            time:t.time||"",
-            frequency:t.frequency,
-            weekdays:t.weekdays||[],
-            memo:t.memo||"",
-            caution:t.caution||"",
-            done:false,
-            recurring:true,
-            templateId:doc.id,
-
-            createdAt:
-              firebase.firestore.FieldValue.serverTimestamp()
-
-          });
-        }
-      });
+async function startApp() {
+  try {
+    await auth.signInAnonymously();
+    const saved = localStorage.getItem("futariRole");
+    if (saved === "かよこ" || saved === "ひろみつ") {
+      currentRole = saved;
+      showRole();
     }
-
-  }catch(e){
-
-    console.error("定期家事の生成エラー:",e);
-
+  } catch (e) {
+    alert("接続できませんでした。通信環境とFirebaseの設定を確認してください。\n" + e.message);
   }
 }
 
-let unsubscribe=null;
+function startListeners() {
+  stopListeners();
 
-function showTasks(){
-
-  if(unsubscribe)unsubscribe();
-
-  const selected=document.getElementById("calendarDate").value;
-
-  unsubscribe=tasksRef.onSnapshot(snapshot=>{
-
-    const box=document.getElementById("tasks");
-
-    box.innerHTML="";
-
-    const list=snapshot.docs.map(doc=>({
-      id:doc.id,
-      ...doc.data()
-    })).filter(t=>!t.done && t.date===selected);
-
-    if(list.length===0){
-
-      box.textContent="この日の家事はありません";
+  typeUnsubscribe = db.collection("taskTypes").onSnapshot(async snap => {
+    if (snap.empty) {
+      for (const name of defaultTypes) {
+        await db.collection("taskTypes").doc(encodeURIComponent(name)).set({name:name},{merge:true});
+      }
       return;
     }
 
-    list.sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+    taskTypes = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    renderTypes();
+  });
 
-    list.forEach(t=>{
+  templateUnsubscribe = db.collection("taskTemplates").onSnapshot(snap => {
+    templates = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    renderTemplates();
+  });
 
-      const div=document.createElement("div");
-      div.className="task";
-
-      const title=document.createElement("strong");
-      title.textContent=t.name;
-
-      const detail=document.createElement("p");
-      detail.textContent="頻度："+(t.frequency||"単発");
-
-      const memo=document.createElement("p");
-      memo.textContent=t.memo||"";
-
-      const caution=document.createElement("p");
-      caution.textContent=t.caution?"注意事項："+t.caution:"";
-
-      const deadline=document.createElement("p");
-      deadline.className="small";
-
-      deadline.textContent=
-        "期限："+t.date+
-        (t.time?" "+t.time:"（時刻指定なし）");
-
-      const button=document.createElement("button");
-      button.textContent="完了";
-      button.onclick=()=>completeTask(t.id);
-
-      div.append(title,detail,memo,caution,deadline,button);
-
-      box.appendChild(div);
-
-    });
-
-  },error=>{
-
-    document.getElementById("tasks").textContent=
-      "読み込みエラー："+error.message;
-
+  taskUnsubscribe = db.collection("tasks").onSnapshot(snap => {
+    tasks = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    renderKayoTasks();
+    renderHiroTasks();
   });
 }
 
-document.getElementById("calendarDate")
-.addEventListener("change",showTasks);
+function renderTypes() {
+  const options = taskTypes.map(t =>
+    `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`
+  ).join("");
 
-async function completeTask(id){
+  document.getElementById("taskType").innerHTML = options;
+  document.getElementById("templateType").innerHTML = options;
 
-  if(!confirm("この家事を完了にしますか？"))return;
-
-  try{
-
-    await tasksRef.doc(id).delete();
-
-  }catch(e){
-
-    alert("完了できませんでした："+e.message);
-
-  }
+  document.getElementById("typeList").innerHTML = taskTypes.map(t =>
+    `<div class="row" style="margin-top:8px">
+      <span>${escapeHtml(t.name)}</span>
+      <button class="danger small" onclick="deleteType('${t.id}')">削除</button>
+    </div>`
+  ).join("");
 }
-</script>
 
+async function addType() {
+  const name = document.getElementById("newType").value.trim();
+  if (!name) return alert("家事の名前を入力してください。");
+  const id = encodeURIComponent(name);
+  await db.collection("taskTypes").doc(id).set({name:name},{merge:true});
+  document.getElementById("newType").value = "";
+}
+
+async function deleteType(id) {
+  if (!confirm("この家事の種類を削除しますか？")) return;
+  await db.collection("taskTypes").doc(id).delete();
+}
+
+async function addTask() {
+  const type = document.getElementById("taskType").value;
+  const date = document.getElementById("taskDate").value;
+  const time = document.getElementById("taskTime").value;
+
+  if (!type || !date || !time) {
+    return alert("家事の種類・日付・時刻を入力してください。");
+  }
+
+  await db.collection("tasks").add({
+    name: type,
+    type: type,
+    date: date,
+    time: time,
+    dueDate: date,
+    dueTime: time,
+    steps: document.getElementById("taskSteps").value.trim(),
+    memo: document.getElementById("taskMemo").value.trim(),
+    createdBy: "かよこ",
+    assignee: "ひろみつ",
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+
+  document.getElementById("taskSteps").value = "";
+  document.getElementById("taskMemo").value = "";
+  alert("ひろみつに依頼しました！");
+}
+
+async function saveTemplate() {
+  const name = document.getElementById("templateName").value.trim();
+  const type = document.getElementById("templateType").value;
+  if (!name || !type) return alert("テンプレート名と家事の種類を入力してください。");
+
+  const data = {
+    name:name,
+    type:type,
+    frequency:document.getElementById("templateFrequency").value,
+    weekday:Number(document.getElementById("templateWeekday").value),
+    time:document.getElementById("templateTime").value || "20:00",
+    steps:document.getElementById("templateSteps").value.trim(),
+    memo:document.getElementById("templateMemo").value.trim()
+  };
+
+  const id = selectedTemplateId || encodeURIComponent(name);
+  await db.collection("taskTemplates").doc(id).set(data,{merge:true});
+
+  selectedTemplateId = null;
+  document.getElementById("templateName").value = "";
+  document.getElementById("templateSteps").value = "";
+  document.getElementById("templateMemo").value = "";
+  alert("テンプレートを保存しました。");
+}
+
+function renderTemplates() {
+  document.getElementById("templateList").innerHTML = templates.length
+    ? templates.map(t => `
+      <div class="task">
+        <div class="task-title">${escapeHtml(t.name || t.type || "家事")}</div>
+        <div class="task-meta">
+          ${escapeHtml(t.type || "")} ／ ${escapeHtml(t.frequency || "単発")} ／ ${escapeHtml(t.time || "")}
+        </div>
+        <div class="task-actions">
+          <button class="secondary small" onclick="useTemplate('${t.id}')">依頼に使う</button>
+          <button class="secondary small" onclick="editTemplate('${t.id}')">編集</button>
+          <button class="danger small" onclick="deleteTemplate('${t.id}')">削除</button>
+        </div>
+      </div>
+    `).join("")
+    : '<div class="empty">テンプレートはまだありません。</div>';
+}
+
+function useTemplate(id) {
+  const t = templates.find(x => x.id === id);
+  if (!t) return;
+  document.getElementById("taskType").value = t.type || "";
+  document.getElementById("taskTime").value = t.time || "20:00";
+  document.getElementById("taskSteps").value = t.steps || "";
+  document.getElementById("taskMemo").value = t.memo || "";
+  document.getElementById("taskDate").value = today();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function editTemplate(id) {
+  const t = templates.find(x => x.id === id);
+  if (!t) return;
+  selectedTemplateId = id;
+  document.getElementById("templateName").value = t.name || "";
+  document.getElementById("templateType").value = t.type || "";
+  document.getElementById("templateFrequency").value = t.frequency || "単発";
+  document.getElementById("templateWeekday").value = String(t.weekday ?? 1);
+  document.getElementById("templateTime").value = t.time || "20:00";
+  document.getElementById("templateSteps").value = t.steps || "";
+  document.getElementById("templateMemo").value = t.memo || "";
+  window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+}
+
+async function deleteTemplate(id) {
+  if (!confirm("このテンプレートを削除しますか？")) return;
+  await db.collection("taskTemplates").doc(id).delete();
+}
+
+function taskDate(t) {
+  return t.date || t.dueDate || "";
+}
+
+function taskTime(t) {
+  return t.time || t.dueTime || "";
+}
+
+function renderKayoTasks() {
+  const date = document.getElementById("kayoDate").value;
+  const list = tasks.filter(t => !date || taskDate(t) === date);
+  document.getElementById("kayoTasks").innerHTML = list.length
+    ? list.sort((a,b) => taskTime(a).localeCompare(taskTime(b))).map(taskCard).join("")
+    : '<div class="empty">この日の依頼はありません。</div>';
+}
+
+function showAllTasks() {
+  document.getElementById("kayoDate").value = "";
+  renderKayoTasks();
+}
+
+function renderHiroTasks() {
+  const date = document.getElementById("hiroDate").value;
+  const list = tasks.filter(t => !date || taskDate(t) === date);
+  document.getElementById("hiroTasks").innerHTML = list.length
+    ? list.sort((a,b) => taskTime(a).localeCompare(taskTime(b))).map(t => `
+      <div class="task">
+        <span class="badge">担当：ひろみつ</span>
+        <div class="task-title">${escapeHtml(t.name || t.type || "家事")}</div>
+        <div class="task-meta">期限：${escapeHtml(taskDate(t))} ${escapeHtml(taskTime(t))}</div>
+        ${t.steps ? `<div class="task-detail"><strong>作業手順</strong><br>${escapeHtml(t.steps)}</div>` : ""}
+        ${t.memo ? `<div class="task-detail"><strong>注意事項・メモ</strong><br>${escapeHtml(t.memo)}</div>` : ""}
+        <button class="full" onclick="completeTask('${t.id}')">完了！</button>
+      </div>
+    `).join("")
+    : '<div class="empty">この日の担当家事はありません。</div>';
+}
+
+function taskCard(t) {
+  return `
+    <div class="task">
+      <div class="task-title">${escapeHtml(t.name || t.type || "家事")}</div>
+      <div class="task-meta">期限：${escapeHtml(taskDate(t))} ${escapeHtml(taskTime(t))}<br>担当：ひろみつ</div>
+      ${t.steps ? `<div class="task-detail">${escapeHtml(t.steps)}</div>` : ""}
+      ${t.memo ? `<div class="task-detail">${escapeHtml(t.memo)}</div>` : ""}
+      <div class="task-actions">
+        <button class="danger small" onclick="cancelTask('${t.id}')">依頼を取り消す</button>
+      </div>
+    </div>`;
+}
+
+async function completeTask(id) {
+  if (!confirm("この家事を完了にしますか？")) return;
+  await db.collection("tasks").doc(id).delete();
+}
+
+async function cancelTask(id) {
+  if (!confirm("この依頼を取り消しますか？")) return;
+  await db.collection("tasks").doc(id).delete();
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+document.getElementById("kayoDate").addEventListener("change", renderKayoTasks);
+document.getElementById("hiroDate").addEventListener("change", renderHiroTasks);
+
+document.getElementById("templateName").addEventListener("change", () => {
+  // 新しいテンプレート名を入力した場合は新規登録として扱う
+});
+
+document.getElementById("taskDate").value = today();
+
+startApp();
+</script>
 </body>
 </html>
