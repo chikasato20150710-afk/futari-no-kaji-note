@@ -4,53 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ふたりの家事ノート</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
-body {
-  margin: 0;
-  background: #f5f3ee;
-  color: #514d46;
-  font-family: sans-serif;
-}
-header {
-  padding: 24px;
-  background: #e8e2d8;
-  text-align: center;
-}
-main {
-  max-width: 600px;
-  margin: auto;
-  padding: 18px;
-}
-.card {
-  background: white;
-  border-radius: 14px;
-  padding: 18px;
-  margin: 12px 0;
-}
-input, textarea, button {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 13px;
-  margin: 6px 0;
-  border: 1px solid #ddd6cc;
-  border-radius: 9px;
-  font-size: 16px;
-}
-button {
-  background: #b5aa98;
-  color: white;
-  border: none;
-}
-.task {
-  background: #faf9f6;
-  padding: 12px;
-  margin: 8px 0;
-  border-radius: 9px;
-}
-.done {
-  opacity: .45;
-  text-decoration: line-through;
-}
+body{margin:0;background:#f5f3ee;color:#514d46;font-family:sans-serif}
+header{text-align:center;background:#e8e2d8;padding:22px}
+main{max-width:600px;margin:auto;padding:16px}
+.card{background:white;border-radius:14px;padding:18px;margin:12px 0}
+input,textarea,select,button{box-sizing:border-box;width:100%;padding:13px;margin:6px 0;border:1px solid #ddd6cc;border-radius:9px;font-size:16px}
+button{background:#b5aa98;color:white;border:0}
+.task{background:#faf9f6;padding:13px;margin:9px 0;border-radius:10px}
+.small{font-size:13px;color:#888}
 </style>
 </head>
 <body>
@@ -58,73 +23,136 @@ button {
 <h2>ふたりの家事ノート</h2>
 <p>ふたりでつくる、暮らしのノート</p>
 </header>
-
 <main>
 <div class="card">
 <h3>家事を追加する</h3>
-<input id="name" placeholder="家事の名前">
+<input id="taskName" placeholder="家事の名前">
 <textarea id="memo" placeholder="手順・メモ"></textarea>
 <input id="date" type="date">
+<select id="repeat">
+<option value="none">単発</option>
+<option value="daily">毎日</option>
+<option value="weekly">毎週</option>
+</select>
 <button onclick="addTask()">家事を登録する</button>
+<p class="small">担当：ひろみつ</p>
 </div>
 
 <div class="card">
-<h3>今日の家事</h3>
-<div id="tasks"></div>
+<h3>家事カレンダー</h3>
+<input id="calendarDate" type="date" onchange="showTasks()">
+<div id="tasks">読み込み中...</div>
 </div>
 </main>
 
 <script>
-let tasks = JSON.parse(localStorage.getItem("kajiTasks") || "[]");
+// Firebaseの6項目をご自身の値に置き換えてください
+const firebaseConfig = {
+  apiKey: "AIzaSyC3xkPYDupOZkmtkIvjXqHte_2k3Hnyb6k",
+  authDomain: "mamabekaji.firebaseapp.com",
+  projectId: "mamabekaji",
+  storageBucket: "mamabekaji.firebasestorage.app",
+  messagingSenderId: "726280454192",
+  appId: "1:726280454192:web:1ab531fd94495293d96df5"
+};
 
-function save() {
-  localStorage.setItem("kajiTasks", JSON.stringify(tasks));
-  show();
-}
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const tasksRef = db.collection("tasks");
 
-function addTask() {
-  const name = document.getElementById("name").value.trim();
-  if (!name) {
-    alert("家事の名前を入力してください");
-    return;
+document.getElementById("date").value =
+  new Date().toISOString().slice(0,10);
+document.getElementById("calendarDate").value =
+  new Date().toISOString().slice(0,10);
+
+let unsubscribe = null;
+
+auth.signInAnonymously().then(() => {
+  showTasks();
+}).catch(error => {
+  document.getElementById("tasks").textContent =
+    "接続エラー：" + error.message;
+});
+
+async function addTask(){
+  const name = document.getElementById("taskName").value.trim();
+  if(!name){alert("家事の名前を入力してください");return;}
+
+  const date = document.getElementById("date").value;
+  if(!date){alert("日付を選んでください");return;}
+
+  const repeat = document.getElementById("repeat").value;
+
+  try{
+    await tasksRef.add({
+      name:name,
+      memo:document.getElementById("memo").value,
+      date:date,
+      repeat:repeat,
+      done:false,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    document.getElementById("taskName").value="";
+    document.getElementById("memo").value="";
+    alert("家事を登録しました");
+  }catch(e){
+    alert("登録できませんでした：" + e.message);
   }
-  tasks.push({
-    id: Date.now(),
-    name,
-    memo: document.getElementById("memo").value,
-    date: document.getElementById("date").value,
-    done: false
-  });
-  document.getElementById("name").value = "";
-  document.getElementById("memo").value = "";
-  save();
 }
 
-function completeTask(id) {
-  tasks = tasks.filter(t => t.id !== id);
-  save();
-}
+function showTasks(){
+  if(unsubscribe) unsubscribe();
 
-function show() {
-  const box = document.getElementById("tasks");
-  box.innerHTML = "";
-  tasks.forEach(t => {
-    const div = document.createElement("div");
-    div.className = "task";
-    const title = document.createElement("strong");
-    title.textContent = t.name;
-    const memo = document.createElement("p");
-    memo.textContent = t.memo;
-    const date = document.createElement("p");
-    date.textContent = t.date;
-    const button = document.createElement("button");
-    button.textContent = "完了";
-    button.onclick = () => completeTask(t.id);
-    div.append(title, memo, date, button);
-    box.appendChild(div);
+  const selected = document.getElementById("calendarDate").value;
+
+  unsubscribe = tasksRef.onSnapshot(snapshot => {
+    const box = document.getElementById("tasks");
+    box.innerHTML = "";
+
+    const list = snapshot.docs.map(doc => ({
+      id:doc.id,...doc.data()
+    })).filter(t => !t.done && t.date === selected);
+
+    if(list.length === 0){
+      box.textContent = "この日の家事はありません";
+      return;
+    }
+
+    list.forEach(t => {
+      const div = document.createElement("div");
+      div.className="task";
+
+      const title = document.createElement("strong");
+      title.textContent=t.name;
+
+      const memo = document.createElement("p");
+      memo.textContent=t.memo || "";
+
+      const repeat = document.createElement("p");
+      repeat.className="small";
+      repeat.textContent =
+        t.repeat==="daily" ? "毎日" :
+        t.repeat==="weekly" ? "毎週" : "単発";
+
+      const button = document.createElement("button");
+      button.textContent="完了";
+      button.onclick=()=>completeTask(t.id);
+
+      div.append(title,memo,repeat,button);
+      box.appendChild(div);
+    });
+  }, error => {
+    document.getElementById("tasks").textContent =
+      "読み込みエラー：" + error.message;
   });
 }
-show();
+
+async function completeTask(id){
+  if(!confirm("この家事を完了にしますか？"))return;
+  await tasksRef.doc(id).delete();
+}
 </script>
 </body>
 </html>
