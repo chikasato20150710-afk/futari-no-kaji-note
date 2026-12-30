@@ -13,10 +13,16 @@ header{text-align:center;background:#e8e2d8;padding:22px}
 main{max-width:600px;margin:auto;padding:16px}
 .card{background:white;border-radius:14px;padding:18px;margin:12px 0}
 input,textarea,select,button{box-sizing:border-box;width:100%;padding:13px;margin:6px 0;border:1px solid #ddd6cc;border-radius:9px;font-size:16px}
-button{background:#b5aa98;color:white;border:0}
+button{background:#b5aa98;color:white;border:0;cursor:pointer}
+button.sub{background:#8c8274}
+button.danger{background:#b77d72}
 .task{background:#faf9f6;padding:13px;margin:9px 0;border-radius:10px}
 .small{font-size:13px;color:#888}
 h3{font-weight:500}
+label{display:block;margin-top:10px;font-size:14px}
+.weekdays{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.weekdays label{display:flex;align-items:center;gap:4px;margin:0}
+.weekdays input{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -24,26 +30,101 @@ h3{font-weight:500}
 <h2>ふたりの家事ノート</h2>
 <p>ふたりでつくる、暮らしのノート</p>
 </header>
+
 <main>
 
 <div class="card">
 <h3>家事を依頼する</h3>
 
+<label>テンプレートを選択</label>
+<select id="templateSelect">
+<option value="">テンプレートを選んでください</option>
+</select>
+<p class="small">選ぶと登録済みのルールが入力されます。依頼ごとに変更できます。</p>
+
+<label>家事の種類</label>
 <select id="taskName">
 <option value="">家事を選んでください</option>
 </select>
 
 <input id="newTaskName" placeholder="新しい家事を追加する">
-<button onclick="addTaskType()">家事の種類を追加</button>
+<button class="sub" onclick="addTaskType()">家事の種類を追加</button>
 
-<label>期限</label>
+<label>期限の日付</label>
 <input id="date" type="date">
 
-<label>手順・メモ</label>
-<textarea id="memo" placeholder="やり方や伝えたいこと"></textarea>
+<label>期限の時刻</label>
+<input id="time" type="time">
+
+<label>頻度</label>
+<select id="frequency">
+<option value="単発">単発</option>
+<option value="毎日">毎日</option>
+<option value="毎週">毎週</option>
+<option value="毎月">毎月</option>
+</select>
+
+<label>曜日（毎週の場合）</label>
+<div class="weekdays" id="taskWeekdays">
+<label><input type="checkbox" value="月">月</label>
+<label><input type="checkbox" value="火">火</label>
+<label><input type="checkbox" value="水">水</label>
+<label><input type="checkbox" value="木">木</label>
+<label><input type="checkbox" value="金">金</label>
+<label><input type="checkbox" value="土">土</label>
+<label><input type="checkbox" value="日">日</label>
+</div>
+
+<label>作業手順</label>
+<textarea id="memo" placeholder="具体的な作業手順"></textarea>
+
+<label>注意事項</label>
+<textarea id="caution" placeholder="注意してほしいこと"></textarea>
 
 <button onclick="addTask()">この内容で依頼する</button>
 <p class="small">担当：ひろみつ</p>
+</div>
+
+<div class="card">
+<h3>家事テンプレートの登録・編集</h3>
+
+<label>家事の種類</label>
+<select id="templateName">
+<option value="">家事を選んでください</option>
+</select>
+
+<label>頻度</label>
+<select id="templateFrequency">
+<option value="単発">単発</option>
+<option value="毎日">毎日</option>
+<option value="毎週">毎週</option>
+<option value="毎月">毎月</option>
+</select>
+
+<label>曜日（毎週の場合）</label>
+<div class="weekdays" id="templateWeekdays">
+<label><input type="checkbox" value="月">月</label>
+<label><input type="checkbox" value="火">火</label>
+<label><input type="checkbox" value="水">水</label>
+<label><input type="checkbox" value="木">木</label>
+<label><input type="checkbox" value="金">金</label>
+<label><input type="checkbox" value="土">土</label>
+<label><input type="checkbox" value="日">日</label>
+</div>
+
+<label>標準の期限時刻</label>
+<input id="templateTime" type="time">
+
+<label>作業手順</label>
+<textarea id="templateMemo" placeholder="例：浴槽・床・排水口を掃除する"></textarea>
+
+<label>注意事項</label>
+<textarea id="templateCaution" placeholder="例：洗剤を使った後はよく流す"></textarea>
+
+<button onclick="saveTemplate()">テンプレートを保存する</button>
+<button class="sub" onclick="clearTemplateForm()">入力をクリア</button>
+<button class="danger" onclick="deleteTemplate()">選択中のテンプレートを削除</button>
+<p class="small">テンプレートを編集して保存しても、すでに登録した依頼内容は変わりません。</p>
 </div>
 
 <div class="card">
@@ -67,8 +148,10 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
+
 const tasksRef = db.collection("tasks");
 const typesRef = db.collection("taskTypes");
+const templatesRef = db.collection("taskTemplates");
 
 const defaults = [
 "お風呂掃除",
@@ -81,17 +164,18 @@ const defaults = [
 "買い物"
 ];
 
-document.getElementById("date").value = today();
-document.getElementById("calendarDate").value = today();
-
 function today(){
   const d = new Date();
   const offset = d.getTimezoneOffset();
   return new Date(d.getTime()-offset*60000).toISOString().slice(0,10);
 }
 
+document.getElementById("date").value = today();
+document.getElementById("calendarDate").value = today();
+
 auth.signInAnonymously().then(async()=>{
   await loadTypes();
+  await loadTemplates();
   showTasks();
 }).catch(error=>{
   document.getElementById("tasks").textContent =
@@ -100,28 +184,30 @@ auth.signInAnonymously().then(async()=>{
 
 async function loadTypes(){
   for(const name of defaults){
-    const id = encodeURIComponent(name);
-    await typesRef.doc(id).set({name:name},{merge:true});
+    await typesRef.doc(encodeURIComponent(name))
+      .set({name:name},{merge:true});
   }
 
   typesRef.onSnapshot(snapshot=>{
-    const select=document.getElementById("taskName");
-    const current=select.value;
-    select.innerHTML='<option value="">家事を選んでください</option>';
-
     const names=snapshot.docs
       .map(doc=>doc.data().name)
       .filter(Boolean)
       .sort((a,b)=>a.localeCompare(b,"ja"));
 
-    names.forEach(name=>{
-      const option=document.createElement("option");
-      option.value=name;
-      option.textContent=name;
-      select.appendChild(option);
-    });
+    ["taskName","templateName"].forEach(id=>{
+      const select=document.getElementById(id);
+      const current=select.value;
+      select.innerHTML='<option value="">家事を選んでください</option>';
 
-    if(names.includes(current)) select.value=current;
+      names.forEach(name=>{
+        const option=document.createElement("option");
+        option.value=name;
+        option.textContent=name;
+        select.appendChild(option);
+      });
+
+      if(names.includes(current)) select.value=current;
+    });
   },error=>{
     alert("家事一覧の読み込みエラー："+error.message);
   });
@@ -140,16 +226,149 @@ async function addTaskType(){
     await typesRef.doc(encodeURIComponent(name)).set({name:name});
     input.value="";
     document.getElementById("taskName").value=name;
-    alert("家事の種類を追加しました");
+    document.getElementById("templateName").value=name;
+    alert("家事の種類を追加しました。必要ならテンプレートも登録してください。");
   }catch(e){
     alert("追加できませんでした："+e.message);
+  }
+}
+
+let templateCache = {};
+
+async function loadTemplates(){
+  templatesRef.onSnapshot(snapshot=>{
+    const select=document.getElementById("templateSelect");
+    const current=select.value;
+    select.innerHTML='<option value="">テンプレートを選んでください</option>';
+    templateCache={};
+
+    snapshot.docs.forEach(doc=>{
+      const data=doc.data();
+      if(!data.name)return;
+
+      templateCache[doc.id]=data;
+
+      const option=document.createElement("option");
+      option.value=doc.id;
+      option.textContent=data.name;
+      select.appendChild(option);
+    });
+
+    if(templateCache[current]) select.value=current;
+  },error=>{
+    alert("テンプレートの読み込みエラー："+error.message);
+  });
+}
+
+document.getElementById("templateSelect").addEventListener("change",()=>{
+  const id=document.getElementById("templateSelect").value;
+  const t=templateCache[id];
+  if(!t)return;
+
+  document.getElementById("taskName").value=t.name||"";
+  document.getElementById("frequency").value=t.frequency||"単発";
+  document.getElementById("time").value=t.time||"";
+  document.getElementById("memo").value=t.memo||"";
+  document.getElementById("caution").value=t.caution||"";
+
+  setChecks("taskWeekdays",t.weekdays||[]);
+});
+
+document.getElementById("templateName").addEventListener("change",()=>{
+  const name=document.getElementById("templateName").value;
+  const id=encodeURIComponent(name);
+  const t=templateCache[id];
+
+  if(!t){
+    clearTemplateFields();
+    return;
+  }
+
+  document.getElementById("templateFrequency").value=t.frequency||"単発";
+  document.getElementById("templateTime").value=t.time||"";
+  document.getElementById("templateMemo").value=t.memo||"";
+  document.getElementById("templateCaution").value=t.caution||"";
+  setChecks("templateWeekdays",t.weekdays||[]);
+});
+
+function getChecks(containerId){
+  return Array.from(
+    document.querySelectorAll("#"+containerId+" input:checked")
+  ).map(el=>el.value);
+}
+
+function setChecks(containerId,values){
+  document.querySelectorAll("#"+containerId+" input").forEach(el=>{
+    el.checked=values.includes(el.value);
+  });
+}
+
+function clearTemplateFields(){
+  document.getElementById("templateFrequency").value="単発";
+  document.getElementById("templateTime").value="";
+  document.getElementById("templateMemo").value="";
+  document.getElementById("templateCaution").value="";
+  setChecks("templateWeekdays",[]);
+}
+
+function clearTemplateForm(){
+  document.getElementById("templateName").value="";
+  clearTemplateFields();
+}
+
+async function saveTemplate(){
+  const name=document.getElementById("templateName").value;
+
+  if(!name){
+    alert("家事の種類を選んでください");
+    return;
+  }
+
+  const data={
+    name:name,
+    frequency:document.getElementById("templateFrequency").value,
+    weekdays:getChecks("templateWeekdays"),
+    time:document.getElementById("templateTime").value,
+    memo:document.getElementById("templateMemo").value.trim(),
+    caution:document.getElementById("templateCaution").value.trim(),
+    updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  };
+
+  try{
+    await templatesRef.doc(encodeURIComponent(name)).set(data,{merge:true});
+    alert("テンプレートを保存しました");
+  }catch(e){
+    alert("保存できませんでした："+e.message);
+  }
+}
+
+async function deleteTemplate(){
+  const name=document.getElementById("templateName").value;
+
+  if(!name){
+    alert("削除するテンプレートを選んでください");
+    return;
+  }
+
+  if(!confirm(name+" のテンプレートを削除しますか？"))return;
+
+  try{
+    await templatesRef.doc(encodeURIComponent(name)).delete();
+    clearTemplateForm();
+    alert("テンプレートを削除しました");
+  }catch(e){
+    alert("削除できませんでした："+e.message);
   }
 }
 
 async function addTask(){
   const name=document.getElementById("taskName").value;
   const date=document.getElementById("date").value;
+  const time=document.getElementById("time").value;
+  const frequency=document.getElementById("frequency").value;
+  const weekdays=getChecks("taskWeekdays");
   const memo=document.getElementById("memo").value.trim();
+  const caution=document.getElementById("caution").value.trim();
 
   if(!name){
     alert("家事を選んでください");
@@ -157,7 +376,12 @@ async function addTask(){
   }
 
   if(!date){
-    alert("期限を設定してください");
+    alert("期限の日付を設定してください");
+    return;
+  }
+
+  if(frequency==="毎週" && weekdays.length===0){
+    alert("毎週の場合は曜日を選んでください");
     return;
   }
 
@@ -165,13 +389,23 @@ async function addTask(){
     await tasksRef.add({
       name:name,
       date:date,
+      time:time,
+      frequency:frequency,
+      weekdays:weekdays,
       memo:memo,
+      caution:caution,
       done:false,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
 
     document.getElementById("taskName").value="";
+    document.getElementById("templateSelect").value="";
+    document.getElementById("time").value="";
+    document.getElementById("frequency").value="単発";
     document.getElementById("memo").value="";
+    document.getElementById("caution").value="";
+    setChecks("taskWeekdays",[]);
+
     alert("家事を依頼しました");
   }catch(e){
     alert("登録できませんでした："+e.message);
@@ -198,6 +432,8 @@ function showTasks(){
       return;
     }
 
+    list.sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+
     list.forEach(t=>{
       const div=document.createElement("div");
       div.className="task";
@@ -205,18 +441,24 @@ function showTasks(){
       const title=document.createElement("strong");
       title.textContent=t.name;
 
+      const detail=document.createElement("p");
+      detail.textContent="頻度："+(t.frequency||"単発");
+
       const memo=document.createElement("p");
       memo.textContent=t.memo||"";
 
+      const caution=document.createElement("p");
+      caution.textContent=t.caution?"注意事項："+t.caution:"";
+
       const deadline=document.createElement("p");
       deadline.className="small";
-      deadline.textContent="期限："+t.date;
+      deadline.textContent="期限："+t.date+(t.time?" "+t.time:"（時刻指定なし）");
 
       const button=document.createElement("button");
       button.textContent="完了";
       button.onclick=()=>completeTask(t.id);
 
-      div.append(title,memo,deadline,button);
+      div.append(title,detail,memo,caution,deadline,button);
       box.appendChild(div);
     });
   },error=>{
