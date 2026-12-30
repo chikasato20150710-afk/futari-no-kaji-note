@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ふたりの家事ノート</title>
+<style>
+body {
+  margin: 0;
+  background: #f5f3ee;
+  color: #514d46;
+  font-family: sans-serif;
+}
+header {
+  padding: 24px;
+  background: #e8e2d8;
+  text-align: center;
+}
+main {
+  max-width: 600px;
+  margin: auto;
+  padding: 18px;
+}
+.card {
+  background: white;
+  border-radius: 14px;
+  padding: 18px;
+  margin: 12px 0;
+}
+input, textarea, button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 13px;
+  margin: 6px 0;
+  border: 1px solid #ddd6cc;
+  border-radius: 9px;
+  font-size: 16px;
+}
+button {
+  background: #b5aa98;
+  color: white;
+  border: none;
+}
+.task {
+  background: #faf9f6;
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 9px;
+}
+.done {
+  opacity: .45;
+  text-decoration: line-through;
+}
+</style>
+</head>
+<body>
+<header>
+<h2>ふたりの家事ノート</h2>
+<p>ふたりでつくる、暮らしのノート</p>
+</header>
+
+<main>
+<div class="card">
+<h3>家事を追加する</h3>
+<input id="name" placeholder="家事の名前">
+<textarea id="memo" placeholder="手順・メモ"></textarea>
+<input id="date" type="date">
+<button onclick="addTask()">家事を登録する</button>
+</div>
+
+<div class="card">
+<h3>今日の家事</h3>
+<div id="tasks"></div>
+</div>
+</main>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("kajiTasks") || "[]");
+
+function save() {
+  localStorage.setItem("kajiTasks", JSON.stringify(tasks));
+  show();
+}
+
+function addTask() {
+  const name = document.getElementById("name").value.trim();
+  if (!name) {
+    alert("家事の名前を入力してください");
+    return;
+  }
+  tasks.push({
+    id: Date.now(),
+    name,
+    memo: document.getElementById("memo").value,
+    date: document.getElementById("date").value,
+    done: false
+  });
+  document.getElementById("name").value = "";
+  document.getElementById("memo").value = "";
+  save();
+}
+
+function completeTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  save();
+}
+
+function show() {
+  const box = document.getElementById("tasks");
+  box.innerHTML = "";
+  tasks.forEach(t => {
+    const div = document.createElement("div");
+    div.className = "task";
+    const title = document.createElement("strong");
+    title.textContent = t.name;
+    const memo = document.createElement("p");
+    memo.textContent = t.memo;
+    const date = document.createElement("p");
+    date.textContent = t.date;
+    const button = document.createElement("button");
+    button.textContent = "完了";
+    button.onclick = () => completeTask(t.id);
+    div.append(title, memo, date, button);
+    box.appendChild(div);
+  });
+}
+show();
+</script>
+</body>
+</html>
